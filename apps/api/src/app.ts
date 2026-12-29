@@ -1,9 +1,12 @@
 import express from "express";
+import { productRouter } from "./modules/products/products.routes.ts";
 
-export const app = express()
+export const app = express();
 
-app.use(express.json())
+app.use(express.json());
 
-app.get('/health', (_req, res) => {
-    res.status(200).json({ status: "ok"})
-})
+app.get("/health", (_req, res) => {
+  res.status(200).json({ status: "ok" });
+});
+
+app.use("/api/v1/products", productRouter);
