@@ -1,15 +1,8 @@
 import { Router } from "express";
 import { randomUUID } from "node:crypto";
+import type { Product } from "../product.ts";
 import type { Request, Response } from "express";
 
-type Product = {
-  id: string;
-  sku: string;
-  name: string;
-  minimumStock: number;
-  safetyStock: number;
-  currentStock: number;
-};
 
 const products: Product[] = [];
 export const productRouter = Router();

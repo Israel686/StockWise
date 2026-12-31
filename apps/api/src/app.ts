@@ -1,5 +1,5 @@
 import express from "express";
-import { productRouter } from "./modules/products/products.routes.ts";
+import { productRouter } from "./modules/products/routes/products.routes.ts";
 
 export const app = express();
 
