@@ -1,11 +1,13 @@
 import { Router } from "express";
 import { randomUUID } from "node:crypto";
 import type { Product } from "../product.ts";
+import { InMemoryRepository } from "../repositories/in-memory-product.repository.ts";
 import type { Request, Response } from "express";
 
 
 const products: Product[] = [];
 export const productRouter = Router();
+const repository = new InMemoryRepository()
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -27,7 +29,7 @@ function hasUnknownField(body: Record<string, unknown>): boolean {
 
 
 productRouter.get("/", (_req: Request, res: Response) => {
-    return res.status(200).json(products);
+    return res.status(200).json(repository.list());
 });
 
 productRouter.post("/", (req, res) => {
@@ -47,7 +49,7 @@ productRouter.post("/", (req, res) => {
     return res.status(400).json({ message: "Os estoques devem ser inteiros não negativos." });
   }
 
-  if (products.some((product) => product.sku === sku.trim())) {
+  if (repository.findBySku(sku.trim())) {
     return res.status(409).json({ message: "SKU já cadastrado." });
   }
 
@@ -60,12 +62,12 @@ productRouter.post("/", (req, res) => {
     currentStock: 0,
   };
 
-  products.push(product);
+  repository.save(product)
   return res.status(201).json(product);
 });
 
-productRouter.get('/:id', (req: Request, res: Response) => {
-    const product = products.find((item) => item.id === req.params.id)
+productRouter.get('/:id', (req, res) => {
+    const product = repository.findById(req.params.id)
     
     if (!product) {
         return res.status(404).json({ message: "Produto não encontrado." });
@@ -75,9 +77,9 @@ productRouter.get('/:id', (req: Request, res: Response) => {
 })
 
 productRouter.patch("/:id", (req, res) => {
-  const index = products.findIndex((item) => item.id === req.params.id);
+  const product = repository.findById(req.params.id)
 
-  if (index === -1) {
+  if (!product) {
     return res.status(404).json({ message: "Produto não encontrado." });
   }
 
@@ -86,7 +88,7 @@ productRouter.patch("/:id", (req, res) => {
     return res.status(400).json({ message: "Envie ao menos um campo editável válido." });
   }
 
-  const updated = { ...products[index] };
+  const updated = { ...product };
 
   if ("name" in body) {
     if (!isValidText(body.name)) {
@@ -101,9 +103,12 @@ productRouter.patch("/:id", (req, res) => {
     }
 
     const sku = body.sku.trim();
-    if (products.some((item) => item.id !== updated.id && item.sku === sku)) {
+    const existingProduct = repository.findBySku(sku);
+
+    if (existingProduct && existingProduct.id !== product.id) {
       return res.status(409).json({ message: "SKU já cadastrado." });
     }
+
     updated.sku = sku;
   }
 
@@ -117,6 +122,6 @@ productRouter.patch("/:id", (req, res) => {
     }
   }
 
-  products[index] = updated;
+  repository.save(updated)
   return res.status(200).json(updated);
 });
